@@ -33,9 +33,7 @@ connet/
 include/
 rsync/
 zlog/output
-httpd/htdocs/js/
-httpd/htdocs/test.html
-
+httpd/htdocs/js
 
 ### IntelliJ IDEA ###
 .idea

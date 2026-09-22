@@ -1,251 +1,175 @@
 <!DOCTYPE html>
 <html>
+<head>
   <title>Index</title>
   <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+</head>
 
-  <head>
-    <script>
-    function $(id) {
-      return document.getElementById(id)
-    }
-    
+<body style="padding: 0px; margin: auto">
+<div id="app" style="width: 100vw;min-height: 100vh;display: flex;flex-direction: column;justify-content: center;align-items: center;">
+  <h1 style="width: 100%;max-width: 1160px;text-align: center;padding: 0px;margin: 0px;">
+    Welcome to FHJT webserver
+  </h1>
+  <span>{{ config.version }}</span>
 
-    function postConfigCallback(o) {
-      setTvwall();
-      if ($('txtversion')) $('txtversion').innerText = o['version']
-      for (var i = 1; i <= 32; i++) {
-        if ($('txtstream' + i)) $('txtstream' + i).value = o['stream' + i]
-        if ($('txtsel' + i)) $('txtsel' + i).value = o['sel' + i]
-      }
-      if ($('txtleft')) $('txtleft').value = o['left']
-      if ($('txtright')) $('txtright').value = o['right']
-      if ($('txtstop')) $('txtstop').value = o['stop']
-      if ($('txtcam_passwd')) $('txtcam_passwd').value = o['cam_passwd']
-      $('in3' + o.muxt4).checked = true
-      $('in4' + o.dec).checked = true
-      if ($('txtalarm_ip')) $('txtalarm_ip').value = o['alarm_ip']
-      if ($('txtalarm_port')) $('txtalarm_port').value = o['alarm_port']
-      if ($('txtevent_type')) $('txtevent_type').value = o['event_type']
-      if ($('txtplc_addr')) $('txtplc_addr').value = o['plc_addr']
-      if ($('txtplc_port')) $('txtplc_port').value = o['plc_port']
-      if ($('txthik_p')) $('txthik_p').value = o['hik_p']
-      if ($('txthik_t')) $('txthik_t').value = o['hik_t']
-      if ($('plc_offset0')) $('plc_offset0').value = o['r0']
-      if ($('plc_offset1')) $('plc_offset1').value = o['r1']
-      if ($('txtprotocol')) $('txtprotocol').value = o['protocol']
-    }
-    </script>
-  </head>
-
-  <body style="padding: 0px; margin: auto">
-    <div style="width: 100vw;min-height: 100vh;display: flex;flex-direction: column;justify-content: center;align-items: center;">
-      <h1 style="width: 100%;max-width: 1160px;text-align: center;padding: 0px;margin: 0px;">
-        Welcome to FHJT webserver
-      </h1>
-      <span id="txtversion" name="version"></span>
-      <fieldset>
-        <legend>Login</legend>
-        <div style="min-width: 451px">
-          <input type="password" class="passw" id="access" name="access" size="10" value /><button onClick="login()">login</button>
-          <button onClick="reboot()" style="padding-right: 10px">重启</button>
-          <button onClick="setScene()" style="padding-right: 10px">场景设置</button>
-		  
-        </div>
-      </fieldset>
-      <fieldset style="padding-top: 10px">
-        <legend>Settings</legend>
-        <form action="geshihua.cgi" method="POST" style="max-width: 1160px;display: flex;flex-direction: column;flex-wrap: wrap;">
-          <div style="min-width: 452px;max-width: 1110px;display: flex;flex-direction: row;flex-wrap: wrap;justify-content: space-between;">
-            <div style="min-width: 581px">
-              <div style="padding: 0px 10px; border: 1px dotted #66b3ff" id="chlist">
-               
-              </div>
-            </div>
-
-            <div style="min-width: 450px;" class="automt">
-              <div style="padding: 0 10px; border: 1px dotted #66b3ff">
-                <p>
-                  <span>
-                    <label class="small">LEFT:</label><input type="text" id="txtleft" name="left" size="16" class="s-inputxt" /></span>
-                  <span><label class="small">RIGHT:</label><input type="text" id="txtright" name="right" size="16" class="s-inputxt" /></span>
-                </p>
-                <!-- <p><label class="small">RIGHT:</label><input type='text' id='txtright' name='right' size='16' class="s-inputxt"/></p> -->
-                <p>
-                  <label class="small">STOP:</label><input type="text" id="txtstop" name="stop" size="32" style="width: 361px" />
-                </p>
-                <p>
-                  <span><label class="small">HIK-P:</label><input type="number" min="1" max="5000"  id="txthik_p" name="hik_p" size="16" class="s-inputxt" /></span>
-                  <span><label class="small">HIK-T:</label><input type="number" min="1" max="5000"  id="txthik_t" name="hik_t" size="16" class="s-inputxt" /></span>
-                </p>
-                <p>
-                  <label class="small" style="width: 100px">Mutx4_2K:</label>
-                  <span><input type="radio" id="in30" name="muxt4" value="0" />SUB</span>
-                  <span><input type="radio" id="in31" name="muxt4" value="1" />MAIN</span>
-                </p>
-                <p>
-                  <label class="small" style="width: 100px">dec_type:</label>
-                  <span><input type="radio" id="in40" name="dec" value="0" />H264</span>
-                  <span><input type="radio" id="in41" name="dec" value="1" />H265</span>
-                </p>
-				<p>
-                    <label class="small" style="width: 100px">摄像头密码:</label><input type="password" id="txtcam_passwd" name="cam_passwd" size="13"  /></span>
-				</p>
-              </div>
-              <div style="padding: 0 10px; border: 1px dotted #66b3ff" class="mt10">
-                <p>
-                  <label class="middle">PLC地址:</label><input type="text" id="txtplc_addr" name="plc_addr" class="s-inputxt" />
-                </p>
-                <p>
-                  <label class="middle">端口(200-20000):</label><input type="text" id="txtplc_port" name="plc_port" class="s-inputxt" />
-                </p>
-                <p>
-                  <label class="middle">行走寄存器(&lt;50000):</label><input type="text" id="plc_offset0" name="r0" class="s-inputxt" />
-                </p>
-                <p>
-                  <label class="middle">变幅寄存器(&lt;50000):</label><input type="text" id="plc_offset1" name="r1" class="s-inputxt" />
-                </p>
-                <p>
-                  <label class="middle">协议簇:</label>
-                  <select id="txtprotocol" name="protocol" class="s-inputxt" style="width: 128px; margin-left: -5px; height: 21px">
-                    <option value="0">不启用</option>
-                    <option value="1">modbus</option>
-                    <option value="2">memobus</option>
-                  </select>
-                </p>
-              </div>
-              <div style="padding: 0 10px; border: 1px dotted #66b3ff" class="mt10">
-                <p>
-                  <label class="middle">报警主机IP:</label><input type="text" id="txtalarm_ip" name="alarm_ip" class="s-inputxt" />
-                </p>
-                <p>
-                  <label class="middle">报警主机端口(8000-20000):</label><input type="text" id="txtalarm_port" name="alarm_port" class="s-inputxt" />
-                </p>
-                <p>
-                  <label class="middle">触发端口:</label><input type="text"  class="s-inputxt" value="8080" disabled="true"/>
-                </p>
-                <p>
-                  <label class="middle">抓拍方式:</label>
-                  <select id="txtevent_type" name="event_type" style="width: 128px; margin-left: -5px; height: 21px">
-                    <option value="0">人脸抓拍</option>
-                    <option value="1">人体抓拍</option>
-                    <option value="2">机动车</option>
-                    <option value="3">火灾烟雾</option>
-                  </select>
-                </p>
-              </div>
-              <input type="submit" class="btn" />
-            </div>
-          </div>
-        </form>
-      </fieldset>
-      <fieldset style="padding-top: 10px">
-        <legend>Firmware update</legend>
-        <form id="frmFileUp" method="POST" action="fileup.cgi" enctype="multipart/form-data">
-          <p style="padding: 0px; margin: 0px">
-            <input type="file" id="file" name="file" size="16" style="width: 268px" />
-            <input type="submit" id="upbtn" value="Upload" disabled="disabled" style="width: 148px" />
-          </p>
-        </form>
-      </fieldset>
+  <fieldset>
+    <legend>Login</legend>
+    <div style="min-width: 451px">
+      <input type="password" class="passw" v-model="password" size="10" />
+      <button @click="login">login</button>
+      <button @click="reboot" style="padding-right: 10px">重启</button>
+      <button @click="goScene" style="padding-right: 10px">场景设置</button>
     </div>
-</template>
- 
+  </fieldset>
 
+  <fieldset style="padding-top: 10px">
+    <legend>Settings</legend>
+    <div style="max-width: 1160px;display: flex;flex-direction: column;flex-wrap: wrap;">
+      <div style="min-width: 452px;max-width: 1110px;display: flex;flex-direction: row;flex-wrap: wrap;justify-content: space-between;">
+        <div style="min-width: 581px">
+          <div style="padding: 0px 10px; border: 1px dotted #66b3ff">
+            <p v-for="j in 16" :key="j">
+              <span>
+                <label>ch{{j}}</label>
+                <input type="text" v-model="config['stream'+j]" size="16" class="s-inputxt" />
+                <select v-model="config['sel'+j]" class="s-ch-sel">
+                  <option value="1">通道1</option><option value="2">通道2</option>
+                  <option value="3">通道3</option><option value="4">通道4</option>
+                </select>
+              </span>
+              <span>
+                <label>ch{{j+16}}</label>
+                <input type="text" v-model="config['stream'+(j+16)]" size="16" class="s-inputxt" />
+                <select v-model="config['sel'+(j+16)]" class="s-ch-sel">
+                  <option value="1">通道1</option><option value="2">通道2</option>
+                  <option value="3">通道3</option><option value="4">通道4</option>
+                </select>
+              </span>
+            </p>
+          </div>
+        </div>
 
-  <script type="text/javascript">
-    window.onload = function() {
-       console.log("页面加载完成");
-       
-    };
- </script>
+        <div style="min-width: 450px;" class="automt">
+          <div style="padding: 0 10px; border: 1px dotted #66b3ff">
+            <p>
+              <span><label class="small">LEFT:</label><input type="text" v-model="config.left" size="16" class="s-inputxt" /></span>
+              <span><label class="small">RIGHT:</label><input type="text" v-model="config.right" size="16" class="s-inputxt" /></span>
+            </p>
+            <p>
+              <label class="small">STOP:</label><input type="text" v-model="config.stop" size="32" style="width: 361px" />
+            </p>
+            <p>
+              <span><label class="small">HIK-P:</label><input type="number" min="1" max="5000" v-model.number="config.hik_p" size="16" class="s-inputxt" /></span>
+              <span><label class="small">HIK-T:</label><input type="number" min="1" max="5000" v-model.number="config.hik_t" size="16" class="s-inputxt" /></span>
+            </p>
+            <p>
+              <label class="small" style="width: 100px">Mutx4_2K:</label>
+              <span><input type="radio" v-model="config.muxt4" :value="0" />SUB</span>
+              <span><input type="radio" v-model="config.muxt4" :value="1" />MAIN</span>
+            </p>
+            <p>
+              <label class="small" style="width: 100px">dec_type:</label>
+              <span><input type="radio" v-model="config.dec" :value="0" />H264</span>
+              <span><input type="radio" v-model="config.dec" :value="1" />H265</span>
+            </p>
+            <p>
+              <label class="small" style="width: 100px">摄像头密码:</label>
+              <input type="password" v-model="config.cam_passwd" size="13" />
+            </p>
+          </div>
+          <div style="padding: 0 10px; border: 1px dotted #66b3ff" class="mt10">
+            <p><label class="middle">PLC地址:</label><input type="text" v-model="config.plc_addr" class="s-inputxt" /></p>
+            <p><label class="middle">端口(200-20000):</label><input type="text" v-model="config.plc_port" class="s-inputxt" /></p>
+            <p><label class="middle">行走寄存器(&lt;50000):</label><input type="text" v-model="config.r0" class="s-inputxt" /></p>
+            <p><label class="middle">变幅寄存器(&lt;50000):</label><input type="text" v-model="config.r1" class="s-inputxt" /></p>
+            <p>
+              <label class="middle">协议簇:</label>
+              <select v-model="config.protocol" class="s-inputxt" style="width: 128px; margin-left: -5px; height: 21px">
+                <option :value="0">不启用</option>
+                <option :value="1">modbus</option>
+                <option :value="2">memobus</option>
+              </select>
+            </p>
+          </div>
+          <div style="padding: 0 10px; border: 1px dotted #66b3ff" class="mt10">
+            <p><label class="middle">报警主机IP:</label><input type="text" v-model="config.alarm_ip" class="s-inputxt" /></p>
+            <p><label class="middle">报警主机端口(8000-20000):</label><input type="text" v-model="config.alarm_port" class="s-inputxt" /></p>
+            <p><label class="middle">触发端口:</label><input type="text" class="s-inputxt" value="8080" disabled /></p>
+            <p>
+              <label class="middle">抓拍方式:</label>
+              <select v-model="config.event_type" style="width: 128px; margin-left: -5px; height: 21px">
+                <option :value="0">人脸抓拍</option>
+                <option :value="1">人体抓拍</option>
+                <option :value="2">机动车</option>
+                <option :value="3">火灾烟雾</option>
+              </select>
+            </p>
+          </div>
+          <button class="btn" @click="submitSettings">提交</button>
+        </div>
+      </div>
+    </div>
+  </fieldset>
 
-<script defer type="text/javascript" src="post_config.js"></script>
+  <fieldset style="padding-top: 10px">
+    <legend>Firmware update</legend>
+    <form id="frmFileUp" method="POST" action="fileup.cgi" enctype="multipart/form-data">
+      <p style="padding: 0px; margin: 0px">
+        <input type="file" id="file" name="file" size="16" style="width: 268px" />
+        <input type="submit" id="upbtn" value="Upload" :disabled="!loggedIn" style="width: 148px" />
+      </p>
+    </form>
+  </fieldset>
+</div>
 
+<script src="/js/vue.min.js"></script>
+<script src="/js/axios.min.js"></script>
 <script>
-  function login() {
-    var access = $('access').value
-    var xmlhttp = new XMLHttpRequest()
-    xmlhttp.onreadystatechange = function () {
-      if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
-        var msg = xmlhttp.responseText
-        if (msg != 0) {
-          alert('password error')
+new Vue({
+  el: '#app',
+  data: {
+    password: '',
+    loggedIn: false,
+    config: {}
+  },
+  mounted: function() {
+    this.loadConfig();
+  },
+  methods: {
+    loadConfig: function() {
+      var self = this;
+      axios.get('/api/config').then(function(res) {
+        self.config = res.data;
+      }).catch(function(err) {
+        console.error('加载配置失败', err);
+      });
+    },
+    login: function() {
+      var self = this;
+      axios.post('/login.cgi', {password: self.password}).then(function(res) {
+        if (res.data.code !== 0) {
+          alert('password error');
         } else {
-          $('upbtn').removeAttribute('disabled')
+          self.loggedIn = true;
         }
-      }
-    }
-    xmlhttp.open('POST', '/login.cgi', true)
-    xmlhttp.send('input=' + access)
-  }
-  function reboot() {
-    var xmlhttp = new XMLHttpRequest()
-    xmlhttp.onreadystatechange = function () {
-      if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
-        alert('重启中...')
-      }
-    }
-    xmlhttp.open('POST', '/reboot.cgi', true)
-    xmlhttp.send('input=')
-  }
-  function setScene(){
-    this.location.href="/scene"
-  }
-
-  function setTvwall(){ //左右分屏以及切屏参数
-    
-    //tv_num = div_screen;
-    const table_tv=document.getElementById("chlist");
-      var id_k =1;
-      for(var j = 0;j<16;j++){
-        var tv_id = 'txtstream'  +id_k; 
-        var tv_name = 'stream'+id_k; 
-        var tv_id_16 = 'txtstream'  +(id_k+16); 
-        var tv_name_16 = 'stream'+(id_k+16); 
-        var cam_ch = 'ch'+id_k;
-        var cam_ch_16 = 'ch'+(id_k+16);
-
-        var sel_id='sel'+id_k;
-        var sel_id_16='sel'+(id_k+16);
-
-
-        var sel_name='sel'+id_k;
-        var sel_name_16='sel'+(id_k+16);
-
-        var sel_id='txtsel'+id_k;
-        var sel_id_16='txtsel'+(id_k+16);
-
-        let c='';
-        id_k++;
-      
-        //console.log(tv_id+" "+tv_id_16+" "+tv_name+" "+tv_name_16);
-        c = "\
-        <p><span><label>"+cam_ch+"</label><input type='text' id='"+tv_id+"' name='"+tv_name+"' size='16' class='s-inputxt' />\
-            <select name='"+sel_name+"' id='"+sel_id+"' class='s-ch-sel'>\
-              <option value='1'>通道1</option>\
-              <option value='2'>通道2</option>\
-              <option value='3'>通道3</option>\
-              <option value='4'>通道4</option>\
-            </select>\
-          </span>\
-          <span><label>"+cam_ch_16+"</label><input type='text' id='"+tv_id_16+"' name='"+tv_name_16+"' size='16' class='s-inputxt' />\
-            <select name='"+sel_name_16+"' id='"+sel_id_16+"' class='s-ch-sel'> \
-              <option value='1'>通道1</option>\
-              <option value='2'>通道2</option>\
-              <option value='3'>通道3</option>\
-              <option value='4'>通道4</option>\
-            </select>\
-          </span>\
-        </p>\
-        ";
-
-        table_tv.innerHTML +=c;
+      }).catch(function() { alert('请求失败'); });
+    },
+    reboot: function() {
+      axios.post('/reboot.cgi', {}).then(function() {
+        alert('重启中...');
+      }).catch(function() { alert('请求失败'); });
+    },
+    goScene: function() {
+      location.href = '/scene';
+    },
+    submitSettings: function() {
+      axios.post('/saveConfig.cgi', this.config).then(function(res) {
+        alert(res.data.msg || '完成');
+      }).catch(function() { alert('请求失败'); });
     }
   }
-
-
+});
 </script>
-
 
 <style type="text/css">
 body {
@@ -253,126 +177,66 @@ body {
   background-color: #c0deed;
   font-family: Verdana;
 }
-
-#main {
-  margin-right: auto;
-  margin-left: auto;
-  margin-top: 30px;
-}
-
 .s-inputxt {
   width: 110px;
 }
-
-.s-ch-sel{
+.s-ch-sel {
   width: 60px;
   margin-left: 8px;
-  padding: 1px; /* 设置内边距为5像素 */
+  padding: 1px;
 }
-
-
-
-#main h3 {
-  color: #66b3ff;
-  text-decoration: underline;
-}
-
-.column {
-  float: left;
-  margin-right: 50px;
-  width: 40%;
-}
-
-@media screen and (max-width: 800px) {
-  .column {
-    width: 100%;
-  }
-}
-
-.button {
-  width: 190px;
-  height: 40px;
-  margin: 0 50px 15px 0;
-}
-
-
-
-.passw {
-  margin-right: 20px;
-}
-
-.noscrollbar {
-  overflow: -moz-scrollbars-none;
-  /*隐藏滚动条*/
-  -ms-overflow-style: none;
-  /*隐藏滚动条*/
-}
-
-.noscrollbar::-webkit-scrollbar {
-  /*隐藏滚动条*/
-  width: 0 !important;
-}
-
-@media screen and (min-width: 900px) {
-  fieldset {
-    max-width: 1160px;
-  }
-
-  .middle {
-    display: inline-block;
-    width: 268px;
-    margin-left: 5px;
-    text-align: left;
-  }
-}
-
 .btn {
   height: 42px;
   width: 452px;
   margin-top: 10px;
   border-radius: 4px;
   border: 1px solid #345678;
-  align-self: right;
+  cursor: pointer;
 }
-
 .btn:hover {
   color: #0e6eec;
   box-shadow: 0px 0px 4px #0e6eec;
   border: 1px solid #0e6eec;
-  text-decoration: solid;
   font-weight: 900;
 }
-
 .btn:active {
   color: #333;
   border: 1px solid #0e6eec;
   box-shadow: inset 0px 0px 8px #333;
   font-weight: 900;
 }
-
-@media screen and (max-width: 899px) {
+.passw {
+  margin-right: 20px;
+}
+@media screen and (min-width: 900px) {
   fieldset {
-    max-width: 452px;
+    max-width: 1160px;
   }
-
   .middle {
     display: inline-block;
     width: 268px;
     margin-left: 5px;
     text-align: left;
-    text-justify: distribute-all-lines;
   }
-
+}
+@media screen and (max-width: 899px) {
+  fieldset {
+    max-width: 452px;
+  }
+  .middle {
+    display: inline-block;
+    width: 268px;
+    margin-left: 5px;
+    text-align: left;
+  }
   .automt {
     margin-top: 10px;
   }
 }
-
 .automt p {
   margin-top: 10px;
   margin-bottom: 10px;
 }
-
 p {
   display: flex;
   flex-direction: row;
@@ -381,56 +245,40 @@ p {
   align-items: center;
   height: 24px;
   line-height: 21px;
+  margin: 12px 0;
 }
-
 .mt10 p:hover {
   box-shadow: 0px 0px 4px #345678;
 }
-
 .mt10 {
   margin-top: 10px;
 }
-
 fieldset {
   width: 100%;
   border: 1px solid #3190ee;
   margin-top: 15px;
 }
-
 legend {
   color: #3190ee;
   font-weight: 900;
 }
-
 input[type="submit"],
 input[type="button"],
 input[type="file"],
 button {
   cursor: pointer;
 }
-
-#chlist p {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 10px;
-  margin-bottom: 10px;
-}
-
-#chlist p label {
+p label {
   padding: 0;
   width: 60px;
   text-align: left;
 }
-
-#chlist span {
+p span {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
 }
-
 .small {
   padding: 0;
   display: inline-block;
@@ -439,5 +287,4 @@ button {
 }
 </style>
 </body>
-
 </html>

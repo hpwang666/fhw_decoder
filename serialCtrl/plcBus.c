@@ -140,7 +140,6 @@ int modbus_write_handle(event_t ev)
 	conn_t c = ev->data;
 	modbusSession_t modbusSession = (modbusSession_t )c->data;
 
-
     if (ev->timedout) {
 		ev->timedout = 0;
 		add_event(c->write,WRITE_EVENT);
@@ -301,15 +300,17 @@ int parseModbus(conn_t c,int len)
 	pkgLen=modbusHeader->length+6;
 	modbusHeader->flag=*(in+6);
 	modbusHeader->opt = *(in+7);
-	if(modbusHeader->opt==0x03){//读寄存器
+	
+	if(modbusHeader->opt==0x03){//主站读寄存器
 		modbusHeader->index =((0xff00&(*(in+8)))<<8)+*(in+9);
 		modbusHeader->optLen=((0xff00&(*(in+10)))<<8)+*(in+11);
 	}
-	if(modbusHeader->opt==0x06){//写一个寄存器
+	if(modbusHeader->opt==0x06){//主站写一个寄存器到从站
 		modbusHeader->index =((0xff00&(*(in+8)))<<8)+*(in+9);
+		modbusHeader->optLen =1;
 		memcpy(modbusSession->holdReg+(modbusHeader->index*2),in+10, 2);
 	}
-	if(modbusHeader->opt==0x10){//写多个寄存器
+	if(modbusHeader->opt==0x10){//主站写多个寄存器到从站
 		modbusHeader->index =((0xff00&(*(in+8)))<<8)+*(in+9);
 		modbusHeader->optLen=((0xff00&(*(in+10)))<<8)+*(in+11);
 		writeBytes=*(in+12);
@@ -418,7 +419,7 @@ int handle_modbus(modbusSession_t modbusSession)
 {
 	int cmd;	
 	struct custom_st custom;
-#if 1
+#if 0
 	static int zoomCmd=-1;
 	int caluHeight;
 	int tempHeight;
@@ -438,7 +439,7 @@ int handle_modbus(modbusSession_t modbusSession)
 		custom.stop =cmd;//0x01--LEFT 0X02--RIGHT 0X03--STOP 
 		queue_push(env->voQueue,1,sizeof(struct custom_st),&custom);
 	}
-#if 1
+#if 0
 	if(modbusSession->holdReg[2]&0x80){//负数，在地平面之下  2000是地上的高度
 		height_H=(modbusSession->holdReg[2]<<8)&0xff00;
 		tempHeight =1300+(0xffff-height_H-modbusSession->holdReg[3]);
@@ -492,7 +493,8 @@ static int readCamEvents(event_t ev)
 		}
 		queue_cache(env->eventQueue,tmp);
 	} 
-modbusSession->holdReg[0]|=0x08;
+	//用于调试发送数据让主站读取
+	//modbusSession->holdReg[3]=0x08;
 	add_timer(modbusSession->modbusEv,80);
 
 	return 0;

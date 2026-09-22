@@ -16,6 +16,7 @@
 
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -240,7 +241,6 @@ char* inet_ntoa_pad(unsigned long addr)
 int verify_ip_address(char* src )
 {
 	int j,i;
-	int tnum;
 	char tsrc[50];
 	char* tok = tsrc;
 	
@@ -277,7 +277,6 @@ int verify_num(char* src )
 int verify_plc_ctrl(char* src )
 {
 	int j,i;
-	int tnum;
 	char tsrc[50];
 	char* tok = tsrc;
 	

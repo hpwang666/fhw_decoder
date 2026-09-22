@@ -10,7 +10,7 @@ CFLAGS +=  -I./     -I../include -I./common -I./osal -I../connet -I../sqlite3/ou
 CXXFLAGS:=$(CFLAGS)
 CCFLAGS:=$(CFLAGS)
 LIBPATH :=  -L../lib -L../sqlite3/output/lib
-LIBS := -lsqlite3  -l:libmpi.a -l:libaudio_codec.a -lpthread -lm -ldl  ./osal/osal.a ./connet.a
+LIBS := -lsqlite3  -l:libmpi.a -l:libaudio_codec.a -lpthread -lm -ldl  ./osal/osal.a ../connet/connet.a
 
 ##### End of variables to change
 SOURCES =  $(wildcard *.c common/*.c) 

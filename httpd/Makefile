@@ -3,11 +3,11 @@ include ../Makefile.pub
 INCLUDES=$(wildcard *.h)
 DEFS =
 CFLAGS := -Wall $(DEFS) -I.  -g 
-CFLAGS +=  -I./   -I../connet/ -I../connet/util -I../sqlite3/output/include
+CFLAGS +=  -I./   -I../connet/ -I../connet/util -I/home/work/fhw/main/sqlite3/output/include
 CXXFLAGS:=$(CFLAGS)
 CCFLAGS:=$(CFLAGS)
-LIBPATH := -L../sqlite3/output/lib
-LIBS := -lsqlite3 -lpthread ../connet/connet.a
+LIBPATH := -L/home/work/fhw/main/sqlite3/output/lib
+LIBS := ../connet/connet.a -lsqlite3 -lpthread -lm
 INSTALL_DIR=/home/work/nfs/nvr
 
 IMG_DIR=/home/work/fhw/main/user_fhw
