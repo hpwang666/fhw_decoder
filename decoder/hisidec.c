@@ -61,8 +61,14 @@ FY_S32 decode_h264(int dec_type)
     memset(&stVbConf, 0, sizeof(VB_CONF_S));
     stVbConf.u32MaxPoolCnt = 1;
 
+    /* 这个公共 VB 池只有 VGS 在用（vgs.c 里 VGS_CHN_MODE_AUTO 的输出帧从这里取块）。
+     * VGS 输出尺寸 = VO 窗口矩形，1MUX 时最大即 VO 图层尺寸 1920x1080，
+     * 所以块大小按 1920 x ALIGN(1080,64) 的 YUV420SP 给就够：1920*1088*3/2 = 3133440。
+     * 原来给的 1920*1440*3/2 = 4147200，多分 33%，4 块白占约 3.9MB。
+     * 注意：若日后 vo_init 改成 1080P 以外的更大输出（2560x1440 / 3840x2160），
+     *       这里必须同步放大，否则 VGS 取不到块。 */
     //u32BlkSize = 2688*1520* 3/2;
-    u32BlkSize = 1920 * 1440 * 3/2;
+    u32BlkSize = 1920 * 1088 * 3/2;
     stVbConf.astCommPool[0].u32BlkSize = u32BlkSize;
     stVbConf.astCommPool[0].u32BlkCnt = 4;
 

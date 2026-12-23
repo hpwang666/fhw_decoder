@@ -328,8 +328,8 @@ int parseModbus(conn_t c,int len)
 #ifdef MODBUS_PRINT 
 	int i;
 	int crc16= modbus_CRC16(modbusSession->holdReg,10);
+	//printf("modbus opt :%d index:%d len :%d\r\n",modbusHeader->opt,modbusHeader->index,modbusHeader->optLen);
 	if(crc16!=modbusSession->crc){
-		//printf("crc:%04x %04x\r\n",crc16,check_crc(modbusSession->holdReg,10));
 		printf("hold reg: ");
 		for(i=0;i<10;i++)
 			printf("%02x ",*(modbusSession->holdReg+i));

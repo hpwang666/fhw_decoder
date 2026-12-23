@@ -16,7 +16,7 @@
 #undef LOG_HANDLE
 #define LOG_HANDLE
 #ifdef  LOG_HANDLE
-	#define log_debug(...) {printf(__VA_ARGS__);printf("\r\n");}
+	#define log_debug(...) {zlog_debug(zc,__VA_ARGS__);}
     #define log_info(...) {zlog_info(zc,__VA_ARGS__);printf(__VA_ARGS__);printf("\r\n");}
 	#define log_err(...)  {zlog_error(zc,__VA_ARGS__);printf(__VA_ARGS__);printf("\r\n");}
 #else
@@ -28,6 +28,8 @@
 extern zlog_category_t *zc;
 struct chnStatus_st chnStatus;
 extern conn_t unixFd;
+extern int dec_type;//0--h264 1-- h265
+
 
 static int rtsp_connect_handler(event_t ev);
 static int rtsp_reconnect_peer(event_t ev);
@@ -43,6 +45,8 @@ static int send_describe(rtspClient_t rc);
 static int send_setup(rtspClient_t rc);
 static int send_play(rtspClient_t rc);
 static int send_teardown(rtspClient_t rc);
+
+# define FAKE_RTP_HEAD_LEN 16
 
 
 rtspClient_t init_rtsp_clients(poolList_t list,char *ip,int port,char *user,char *passwd,char *url)
@@ -61,6 +65,13 @@ rtspClient_t init_rtsp_clients(poolList_t list,char *ip,int port,char *user,char
 	str_t_dup(pool,rtspClient->sess->url,url);
 	
 	ret = connect_peer(ip,port,&(rtspClient->conn));
+	/* 网络不好时connect()会同步失败(ENETUNREACH/EHOSTUNREACH等)，
+	 * connect_peer此时不会给conn赋值*/
+	if(ret == AIO_ERR || rtspClient->conn == NULL){
+		printf("CONN:connect %s:%d failed\r\n",ip?ip:"(null)",port);
+		destroy_pool(pool);
+		return NULL;
+	}
 	c = rtspClient->conn;
 	c->data = rtspClient;
 	if(ret == AIO_AGAIN){
@@ -217,7 +228,7 @@ static int rtsp_read_handle(event_t ev)
 		send_pkg(unixFd,CFG_CHNERR,(u_char *)&chnStatus,sizeof(struct chnStatus_st));
 		return AIO_ERR;
     } 
-	if(rc->success)//避免密码错误发生反复请求
+	if(rc->success)//只有成功的连接才会进行超时判断，密码错误就不会，避免了密码错误的反复请求
 		add_timer(c->read, 4000);
 	
 	buf_extend(buf, 4096);
@@ -291,8 +302,10 @@ static int rtsp_read_handle(event_t ev)
 							send_pkg(unixFd,CFG_CHNERR,(u_char *)&chnStatus,sizeof(struct chnStatus_st));
 						}
 						break;
+					case RTSP404:
+						add_timer(c->read, 2000);break;//ffmpeg有时候第一次desc 会报404  再从头请求一次就行了
 					case RTSPERR:
-						printf("err in do_response\n");
+						add_timer(c->read, 8000);break;//重新请求一次
 					default:break;
 				}
 			}
@@ -472,28 +485,12 @@ static int send_play(rtspClient_t rc)
 	str_t_ndup(rc->pool,opt,512);
 	generate_auth(rc,"PLAY");
 	str_t_append(opt,"PLAY ",5);
-	//str_t_cat(opt,rc->sess->contentBase);
-	if(rc->sess->control){
-		if(rc->sess->contentBase){
-			if(str_nstr((u_char *)rc->sess->control->data,(char *)rc->sess->contentBase->data,rc->sess->control->len))
-			{
-				log_debug(">>>found base url in control\n");
-				str_t_cat(opt,rc->sess->control);
-			}
-			else {
-				str_t_cat(opt,rc->sess->contentBase);
-				str_t_cat(opt,rc->sess->control);
-			}
-		}
-		else {
-			str_t_append(opt,"rtsp://",7);
-			str_t_append(opt,c->peer_ip,strlen(c->peer_ip));
-			str_t_cat(opt,rc->sess->url);
-			str_t_append(opt,"/",1);
-			str_t_cat(opt,rc->sess->control);
-		}
-	}
-	else printf("no control\r\n");
+	
+	str_t_append(opt,"rtsp://",7);
+	str_t_append(opt,c->peer_ip,strlen(c->peer_ip));
+	str_t_cat(opt,rc->sess->url);
+	//str_t_append(opt,"/",1);
+	//str_t_cat(opt,rc->sess->control);//不用trackID
 
 	str_t_append(opt," RTSP/1.0\r\n",11);
 	
@@ -626,6 +623,7 @@ static int do_response(rtspClient_t rc,u_char* data, size_t len)
 	if(!head) return RTSPERR;
 	rep = atoi(head+9);
 	
+	if(rep == RTSP404) return rep;
 	if(rep == RTSP401){
 		head = (char *)str_nstr(data, "nonce",len);
 		if(!head) 
@@ -671,6 +669,27 @@ static int do_response(rtspClient_t rc,u_char* data, size_t len)
 			}
 		}
 	}
+
+	head = (char *)str_nstr((u_char *)data,"a=rtpmap",len);//获取视频编码方式
+	if(head ){
+		head = (char *)str_nstr((u_char *)head," ",len-((u_char*)head-data));
+		if(head){
+			tail=(char *)str_nstr((u_char *)head,"/",len-((u_char*)head-data));
+			if(tail){
+				head+=1;
+				if(strncmp(head,"H264",4)==0)  rc->dec_type=0;
+				if(strncmp(head,"H265",4)==0)  rc->dec_type=1;
+				if(strncmp(head,"HEVC",4)==0)  rc->dec_type=1;
+				if(rc->dec_type!=dec_type) {
+					rep=RTSPERR;
+					rc->do_next =NULL;
+					printf("dec type is  incompatible\r\n");
+					return RTSPERR;
+				}
+			}
+		}
+	}
+
 	head = (char *)str_nstr((u_char *)data,"Content-Base:",len);
 	if(head ){
 		tail=(char *)str_nstr((u_char *)head,"\r\n",len-((u_char*)head-data));
@@ -691,15 +710,15 @@ static int do_response(rtspClient_t rc,u_char* data, size_t len)
 		if(tail){
 			memcpy(spsB64,head,tail-head);
 			str_t_ndup(rc->pool,rc->sess->sps,128);
-			decodeLen=b64_decode_ex((u_char *)rc->sess->sps->data+16,spsB64,strlen(spsB64));
-			rc->sess->sps->len =decodeLen+16; 
+			decodeLen=b64_decode_ex((u_char *)rc->sess->sps->data+FAKE_RTP_HEAD_LEN,spsB64,strlen(spsB64));
+			rc->sess->sps->len =decodeLen+FAKE_RTP_HEAD_LEN; 
 			head = tail+1;
 			tail=(char *)str_nstr((u_char *)head,"\r\n",len-((u_char*)head-data));
 			if(tail){
 				memcpy(ppsB64,head,tail-head);
 				str_t_ndup(rc->pool,rc->sess->pps,128);
-				decodeLen=b64_decode_ex((u_char *)rc->sess->pps->data+16,ppsB64,strlen(ppsB64));
-				rc->sess->pps->len = decodeLen+16;
+				decodeLen=b64_decode_ex((u_char *)rc->sess->pps->data+FAKE_RTP_HEAD_LEN,ppsB64,strlen(ppsB64));
+				rc->sess->pps->len = decodeLen+FAKE_RTP_HEAD_LEN;
 				send_pkg(unixFd, rc->chn,rc->sess->sps->data,rc->sess->sps->len );
 				send_pkg(unixFd, rc->chn,rc->sess->pps->data,rc->sess->pps->len );
 				printf("get sps  pps \r\n");
@@ -715,8 +734,8 @@ static int do_response(rtspClient_t rc,u_char* data, size_t len)
 		if(tail){
 			memcpy( vpsB64,head,tail-head);
 			str_t_ndup(rc->pool,rc->sess->vps,128);
-			decodeLen=b64_decode_ex((u_char *)rc->sess->vps->data+16,vpsB64,strlen(vpsB64));
-			rc->sess->vps->len =decodeLen+16; 
+			decodeLen=b64_decode_ex((u_char *)rc->sess->vps->data+FAKE_RTP_HEAD_LEN,vpsB64,strlen(vpsB64));
+			rc->sess->vps->len =decodeLen+FAKE_RTP_HEAD_LEN; 
 			send_pkg(unixFd, rc->chn,rc->sess->vps->data,rc->sess->vps->len );
 			printf("get vps\r\n");
 		}
@@ -728,8 +747,8 @@ static int do_response(rtspClient_t rc,u_char* data, size_t len)
 		if(tail){
 			memcpy(spsB64,head,tail-head);
 			str_t_ndup(rc->pool,rc->sess->sps,128);
-			decodeLen=b64_decode_ex((u_char *)rc->sess->sps->data+16,spsB64,strlen(spsB64));
-			rc->sess->sps->len =decodeLen+16; 
+			decodeLen=b64_decode_ex((u_char *)rc->sess->sps->data+FAKE_RTP_HEAD_LEN,spsB64,strlen(spsB64));
+			rc->sess->sps->len =decodeLen+FAKE_RTP_HEAD_LEN; 
 			head = tail+1;
 			head = (char *)str_nstr((u_char*)tail,"sprop-pps",64);
 			tail=NULL;
@@ -740,8 +759,8 @@ static int do_response(rtspClient_t rc,u_char* data, size_t len)
 			if(tail){
 				memcpy(ppsB64,head,tail-head);
 				str_t_ndup(rc->pool,rc->sess->pps,128);
-				decodeLen=b64_decode_ex((u_char *)rc->sess->pps->data+16,ppsB64,strlen(ppsB64));
-				rc->sess->pps->len = decodeLen+16;
+				decodeLen=b64_decode_ex((u_char *)rc->sess->pps->data+FAKE_RTP_HEAD_LEN,ppsB64,strlen(ppsB64));
+				rc->sess->pps->len = decodeLen+FAKE_RTP_HEAD_LEN;
 				send_pkg(unixFd, rc->chn,rc->sess->sps->data,rc->sess->sps->len );
 				send_pkg(unixFd, rc->chn,rc->sess->pps->data,rc->sess->pps->len );
 				printf("get sps  pps \r\n");

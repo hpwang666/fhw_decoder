@@ -13,12 +13,32 @@
 
 
 typedef struct HEVCPPS_st *HEVCPPS_t;
+typedef struct H264SPS_st *H264SPS_t;
 
 typedef struct {
 	u_char *data;
 	int     size;    // total bytes
 	int     bit_pos; // current bit position
 } bitstream_t;
+
+
+/* H.264 SPS 里和解码器资源分配相关的字段
+ * 参考 ITU-T H.264 7.3.2.1.1 seq_parameter_set_data() */
+struct H264SPS_st {
+	unsigned int  sps_id;
+	unsigned int  profile_idc;
+	unsigned int  level_idc;
+	unsigned int  log2_max_frame_num;
+	unsigned int  pic_order_cnt_type;
+	unsigned int  max_num_ref_frames;           /* ★ 码流要求的参考帧数（DPB 大小） */
+	unsigned int  gaps_in_frame_num_allowed_flag;
+	unsigned int  frame_mbs_only_flag;
+	unsigned int  coded_width;                  /* 宏块对齐的编码宽高，VB 块要按它算 */
+	unsigned int  coded_height;
+	unsigned int  width;                        /* frame_cropping 裁剪后的显示宽高 */
+	unsigned int  height;
+	unsigned int  valid;                        /* 1 = 以上字段可信 */
+};
 
 
 struct HEVCPPS_st {
@@ -100,7 +120,12 @@ struct HEVCPPS_st {
 };
 
 
-int parase_pps(u_char *buf, int len, u_char *rbsp_buf,HEVCPPS_t hevcPPS);
+int parase_hevc_pps(u_char *buf, int len, u_char *rbsp_buf,HEVCPPS_t hevcPPS);
+
+/* 解析一个 H.264 SPS NAL（buf[0] 是含 nal_unit_type=7 的 NAL 头，不带起始码）
+ * rbsp_buf 需要至少 256 字节（decoder.c 里已按 256 分配）
+ * 返回 0 成功，-1 失败 */
+int parase_h264_sps(u_char *buf, int len, u_char *rbsp_buf, H264SPS_t sps);
 
 
 #endif

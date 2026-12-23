@@ -38,5 +38,5 @@ install:
 	$(STRIP) $(TARGET)
 	install $(TARGET) $(INSTALL_DIR)
 	install $(TARGET) $(IMG_DIR)
-
+	install $(TARGET) ~/tftpboot
 ##### Any additional, platform-specific rules come here:

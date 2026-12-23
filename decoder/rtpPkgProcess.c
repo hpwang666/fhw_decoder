@@ -42,12 +42,11 @@ void pkgProcess(u_char *rtpPkg,int dec_type)
 					}
 				}							
 				dec_buf_init(decEnv->dec25[rtspChnStatus->id].buf);
-				decEnv->dec25[rtspChnStatus->id].EN_PPS=0;
-				decEnv->dec25[rtspChnStatus->id].EN_SPS=0;
-				decEnv->dec25[rtspChnStatus->id].EN_VPS=0;
-				decEnv->dec25[rtspChnStatus->id].PKG_STARTED=0;
+				decEnv->dec25[rtspChnStatus->id].FUA_STARTED=0;
+				decEnv->dec25[rtspChnStatus->id].au_flags = 0;
 				decEnv->dec25[rtspChnStatus->id].refused = 0;
-				decEnv->dec25[rtspChnStatus->id].waitIfream = 0;
+				//ResetChn之后解码器没有参考帧了，必须等I帧
+				decEnv->dec25[rtspChnStatus->id].waitIfream = 1;
 				decEnv->dec25[rtspChnStatus->id].startRcv= 0;
 
 				s32Ret =FY_MPI_VDEC_StopRecvStream(rtspChnStatus->id);
@@ -99,12 +98,11 @@ void pkgProcess(u_char *rtpPkg,int dec_type)
 				}		
 				FY_MPI_VDEC_ResetChn(i);
 				dec_buf_init(decEnv->dec25[i].buf);
-				decEnv->dec25[i].EN_PPS=0;
-				decEnv->dec25[i].EN_SPS=0;
-				decEnv->dec25[i].EN_VPS=0;
-				decEnv->dec25[i].PKG_STARTED=0;
+				decEnv->dec25[i].FUA_STARTED=0;
+				decEnv->dec25[i].au_flags = 0;
 				decEnv->dec25[i].refused = 0;
-				decEnv->dec25[i].waitIfream = 0;
+				//ResetChn之后解码器没有参考帧了，必须等I帧
+				decEnv->dec25[i].waitIfream = 1;
 				decEnv->dec25[i].startRcv= 0;
 
 #if 1
@@ -185,12 +183,12 @@ void pkgProcess(u_char *rtpPkg,int dec_type)
 			}
 
 			dec_buf_init(decEnv->dec25[rtspChnStatus->id].buf);
-			decEnv->dec25[rtspChnStatus->id].EN_PPS=0;
-			decEnv->dec25[rtspChnStatus->id].EN_SPS=0;
-			decEnv->dec25[rtspChnStatus->id].EN_VPS=0;
-			decEnv->dec25[rtspChnStatus->id].PKG_STARTED=0;
+
+			decEnv->dec25[rtspChnStatus->id].FUA_STARTED=0;
+			decEnv->dec25[rtspChnStatus->id].au_flags = 0;
 			decEnv->dec25[rtspChnStatus->id].refused = 0;
-			decEnv->dec25[rtspChnStatus->id].waitIfream = 0;
+			//断网重连后解码器没有参考帧了，必须等I帧
+			decEnv->dec25[rtspChnStatus->id].waitIfream = 1;
 			decEnv->dec25[rtspChnStatus->id].startRcv= 0;
 			decEnv->dec25[rtspChnStatus->id].err = rtspChnStatus->err;
 		}

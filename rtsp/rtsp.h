@@ -9,6 +9,7 @@
 #define RTSP401 (401)
 #define RTSP301 (301)
 #define RTSP302 (302)
+#define RTSP404 (404)
 typedef struct rtspClient_st  	*rtspClient_t; 
 typedef struct mediaSession_st  *mediaSession_t; 
 typedef int (*rtsp_handler)(rtspClient_t rc);
@@ -25,6 +26,7 @@ struct rtspClient_st{
 	mediaSession_t sess;
 	int cseq;
 	int chn;
+	int dec_type;
 	unsigned success:1; //成功获取码流
 };
 

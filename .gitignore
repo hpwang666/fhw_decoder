@@ -24,6 +24,8 @@ tags
 **/rtsp_rtmp
 **/osal
 **/lvgl
+**/gdb
+**/.kiro
 _decoder/
 serialCtrl_*/
 file_dec/
@@ -32,6 +34,7 @@ test/
 connet/
 include/
 rsync/
+mtd_utils/
 zlog/output
 httpd/htdocs/js
 

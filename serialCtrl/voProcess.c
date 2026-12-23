@@ -160,6 +160,7 @@ int transVo(loop_ev env,conn_t c, custom_t customCmd)
 	const char* sep = ",";
 	int allChns=0;
 	char* p = NULL;
+	char* newUrl = NULL;
 	pool_t pool;
 
 	if(customCmd->cmd != 0xaa){//串口切屏
@@ -194,15 +195,15 @@ int transVo(loop_ev env,conn_t c, custom_t customCmd)
 				pool = get_pool(env->poolList,4096);
 				p=netCfg.mediaInfo.camUrl;
 				if(env->decType)
-					p=str_replace(pool,p,"264","265");
+					newUrl=str_replace(pool,p,"264","265");
 				if(voMutx==1){
 					;
 				}
 				else if(voMutx==4){
-					if(env->muxt4==0) p=str_replace(pool,p,"main","sub");
+					if(env->muxt4==0) newUrl=str_replace(pool,p,"main","sub");
 				}
 				else
-					p=str_replace(pool,p,"main","sub");
+					newUrl=str_replace(pool,p,"main","sub");
 
 				//针对没有子码流的摄像头
 				//if(i==0&&voMutx>1){
@@ -210,12 +211,11 @@ int transVo(loop_ev env,conn_t c, custom_t customCmd)
 				//		p=str_replace(pool,p,"sub","main");
 				//}
 				if(i==0&&voMutx==6){
-					if(str_nstr((u_char*)p,"sub",strlen(p)))
-						p=str_replace(pool,p,"sub","main");
+						newUrl=str_replace(pool,p,"sub","main");
 				}
 
-
-				sprintf(netCfg.mediaInfo.camUrl,"%s",p);
+				//newUrl 为空就是没替换成功   那就用原始的吧
+				sprintf(netCfg.mediaInfo.camUrl,"%s",newUrl?newUrl:p);
 				destroy_pool(pool);
 			}
 			sprintf(netCfg.mediaInfo.camUser,"admin");

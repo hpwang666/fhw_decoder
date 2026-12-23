@@ -9,6 +9,8 @@
 #include "shmring.h"
 #include "media.h"
 #include "zlog.h"
+#include <sqlite3.h>
+
 
 
 #undef LOG_HANDLE
@@ -27,6 +29,7 @@ poolList_t list;
 conn_t unixFd;
 buf_t unixBuf;
 rtpPkg_t rtpPkg;
+int dec_type=0;//0--h264 1-- h265
 int search_pkg_head(buf_t buf);
 int config_pkg(buf_t buf, size_t *PkgLen);
 
@@ -159,6 +162,11 @@ int main()
 	int ret;	
 	conn_t lc;
 	//rtspClient_t rtsp[16];
+	char * errmsg = NULL;
+	sqlite3_stmt *stmt = NULL;
+	sqlite3 * db = NULL; //声明sqlite关键结构指针
+	char sql[128];
+	int result;
 	
 	signal(SIGTERM, on_sig_term);
 	signal(SIGQUIT, on_sig_term);
@@ -177,6 +185,31 @@ int main()
 		exit(-1);
 	}
 	log_info("\n\n\n\n>>>>>hello rtsp<<<<<\n\n");
+
+
+	result = sqlite3_open( "/mnt/usr/ss.db",&db );
+
+	if( result != SQLITE_OK )
+	{
+		printf("can not open the database %s\r\n",sqlite3_errmsg(db));
+		sqlite3_close(db);
+		return -1;
+	}
+	sprintf(sql,"select * from controller");
+	result = sqlite3_prepare_v2(db, sql, strlen(sql), &stmt, NULL);
+	if(result != SQLITE_OK )
+	{
+		printf( " prepare 错误码:%d，错误原因:%s\r\n", result, errmsg );
+	}
+	while (SQLITE_ROW == sqlite3_step(stmt)) {
+		printf("id:%d h_type: %d, mutx4_type:%d,  \n",\
+				sqlite3_column_int(stmt, 0),\
+				sqlite3_column_int(stmt, 1),\
+				sqlite3_column_int(stmt, 2));
+		dec_type= sqlite3_column_int(stmt, 1);
+	}
+	sqlite3_finalize(stmt);
+	sqlite3_close( db );
 	
 	init_conn_queue();
 	init_timer();
@@ -198,18 +231,24 @@ int main()
 	add_event(unixFd->read,READ_EVENT);
 
 	rtpPkg = malloc(sizeof(struct rtpPkg_st));
+
+	
 	
 #if 0
-	rtsp[0] = init_rtsp_clients(list,"192.168.1.175",554,"admin","@Fhjt0717","/h264/ch1/main/av_stream");	
+	rtsp[0] = init_rtsp_clients(list,"192.168.1.47",554,"admin","@Fhjt0717","/h264/ch1/main/av_stream");	
 	rtsp[0]->chn = 0;
 
-	rtsp[1] = init_rtsp_clients(list,"192.168.1.44",554,"admin","@Fhjt0717","/h264/ch1/main/av_stream");	
-	rtsp[1]->chn = 1;
 
-	rc[2] = init_rtsp_clients(list,"192.168.1.44",554,"admin","fhjt12345","/h264/ch1/main/av_stream");	
-	rc[2]->chn = 2;
-	rc[3] = init_rtsp_clients(list,"192.168.1.44",554,"admin","fhjt12345","/h264/ch1/main/av_stream");	
-	rc[3]->chn = 3;
+	 rtsp[1] = init_rtsp_clients(list,"192.168.1.44",554,"admin","@Fhjt0717","/h264/ch1/main/av_stream");	
+	 rtsp[1]->chn = 1;
+
+
+
+	rtsp[2] = init_rtsp_clients(list,"192.168.1.45",554,"admin","@Fhjt0717","/h264/ch1/main/av_stream");	
+	rtsp[2]->chn = 2;
+
+	 rtsp[3] = init_rtsp_clients(list,"192.168.1.44",554,"admin","@Fhjt0717","/h264/ch1/main/av_stream");	
+	 rtsp[3]->chn = 3;
 
 	rc[1] = init_rtsp_clients(list,"192.168.0.5",554,"admin","fhjt123456","/h264/ch1/main/av_stream");	
 	rc[1]->chn = 1;

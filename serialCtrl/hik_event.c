@@ -12,6 +12,8 @@
 #include "autoTask.h"
 
 
+
+
 #undef LOG_HANDLE
 #define LOG_HANDLE
 #ifdef  LOG_HANDLE
@@ -27,7 +29,7 @@
 static int init_accepted_hik_server_conn(conn_t c,void *arg);
 static cache_t hikEventCache ;
 static int handWriteBuf2File(readJpeg_t readJpeg);
-static int handEventVo(char *eventHost,loop_ev env);
+static int handleEvent(char *eventHost,loop_ev env);
 static conn_t alarmConn;
 
 int alarm_read_handle(event_t ev);
@@ -84,7 +86,7 @@ int event_read_handle(event_t event)
 				if(res == 0){
 					if(alarmConn)
 						handle_write_event(alarmConn->write);//向报警主机发送指令
-					handEventVo(c->peer_ip,env);
+					handleEvent(c->peer_ip,env);
 					memset(readJpeg->readBuf,0,128*1024);
 					readJpeg->bufIndex=0;
 					readJpeg->headLength=0;
@@ -161,7 +163,7 @@ static int init_accepted_hik_server_conn(conn_t c,void *arg)
 	c->data = node;
 	printf("Acceped,client=%s:%d peer=%s:%d\n", c->local_ip,c->local_port,c->peer_ip,c->peer_port);
 	add_event(c->read,READ_EVENT);
-	add_timer(c->read,4000);//当超时之后推送事件结束的信息
+	add_timer(c->read,2000);//当超时之后推送事件结束的信息
 	
 	return 0;
 }
@@ -170,7 +172,7 @@ int create_event_server(loop_ev ev)
 {
 	conn_t lc;
 	
-	hikEventCache = cache_new(8,sizeof(struct readJpeg_st));
+	hikEventCache = cache_new(24,sizeof(struct readJpeg_st));
 	
 	lc = create_listening(8080);//默认8080端口
 	lc->ls_handler = init_accepted_hik_server_conn;
@@ -285,7 +287,7 @@ static int handWriteBuf2File(readJpeg_t readJpeg)
 
 
 
-static int handEventVo(char *eventHost,loop_ev env)
+static int handleEvent(char *eventHost,loop_ev env)
 {
 	int i;
 	struct custom_st custom;
@@ -303,11 +305,14 @@ static int handEventVo(char *eventHost,loop_ev env)
 	custom.stop =0;//这里不需要 
 	queue_push(env->voQueue,1,sizeof(struct custom_st),&custom);
 
-	osalStartTimerEx(0,OSAL_VO,5000);
+	osalStartTimerEx(0,OSAL_VO,6000);//恢复用户按出来的画面
 
 
 	event2plc.ch=i;
 	event2plc.event=1;
 	queue_push(env->eventQueue,1,sizeof(struct event2plc_st),&event2plc);
+
+	osalStartTimerEx(1,GPIO0_2_300MS,0);
+	osalStartTimerEx(1,GPIO0_2_300MS_CANCEL,8000);
 	return 0;
 }

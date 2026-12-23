@@ -31,6 +31,13 @@ typedef enum{PKG_BAD=-1,PKG_MIN=0,PKG_TXT=1} PKG_TYPE;
 
 #define CHNS (VDEC_CHN_NUM_16)
 
+/* 当前 VDEC 通道实际能撑住的参考帧数。
+ * 受两处配置约束，改了那两处这里要同步改：
+ *   vdec.c   u32RefFrameNum = 2
+ *   hisidec.c fb_cnt = 3  ->  1 参考帧 + 1 当前解码帧 + 1 显示在途帧
+ * 码流的 max_num_ref_frames 超过这个值，解码几帧后会因拿不到空闲 VB 块而卡死。 */
+#define VDEC_SUPPORTED_REF_FRAMES  (1)
+
 
 extern decEnv_t  decEnv;
 struct decoder_st{
@@ -46,15 +53,14 @@ struct decoder_st{
 	int slice_I_counter;
 	int slice_P_counter;
 	HEVCPPS_t hevcPPS;
+	H264SPS_t h264SPS;				//最近一次解析到的H.264 SPS参数
 	u_char *rbsp_buf;				//PPS解析用的RBSP缓冲区，避免频繁malloc
-	unsigned char EN_PPS;
-	unsigned char EN_VPS;
-	unsigned char EN_SPS;
-	unsigned PKG_STARTED:1;			//BUFER 是否接收到了  包头
+	unsigned char au_flags;			//当前正在组装的这一帧里出现过哪些NAL，见stream.h的AU_HAS_*
+	unsigned FUA_STARTED:1;			//BUFER 是否接收到了  包头
 	unsigned err:1;  				//表示当前画面为无视频状态，当有视频流来的时候，应该清除该标志
 	unsigned startRcv:1;			//表示开始接收码流
 	unsigned refused:1;				//表示此时不接受视频
-	unsigned waitIfream:1;
+	unsigned waitIfream:1;			//为1表示解码器没有参考帧，必须等到I帧才能继续送流
 };
 
 

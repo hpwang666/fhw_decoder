@@ -116,7 +116,7 @@ void *_voLoop(void  *arg)
 
 	create_alarm_client(ev);//用于给报警主机推送报警信息
 	create_event_server(ev);//用于接收海康报警主机的推送信息
-
+	
 
 	if(ev->protocol){
 		initPlcBus();
@@ -138,6 +138,8 @@ void *_voLoop(void  *arg)
 		} 
 	
 	}
+	osalStartTimerEx(1,GPIO0_2_CLOSE,0);
+	osalRunSystem();
 	osalFree();
 	releasePlcBus();
 	free_event_server();
@@ -219,6 +221,8 @@ loop_ev init (void)
 
 	osalInitEnv();
 	osalAddTask(osal_auto_vo,OSALSTART);
+	osalAddTask(osal_set_io,OSALSTART);
+	
 	return ev;
 }
 

@@ -38,6 +38,7 @@ int set_cam_chn(int chn,netConfig_t netCfg)
 
 	rc[chn] = init_rtsp_clients(list,netCfg->mediaInfo.camAddress,netCfg->mediaInfo.camPort,\
 				   netCfg->mediaInfo.camUser,netCfg->mediaInfo.camPasswd,netCfg->mediaInfo.camUrl);
+	if(rc[chn] == NULL) return 1;//连接失败，本通道留空，等下一次配置重试
 	rc[chn]->chn = chn;
 	return 1;
 }
